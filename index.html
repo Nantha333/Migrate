@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Migration Engineering — Move Critical Data. Keep the Business Intact.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+
+/* ============ TOKENS ============ */
+:root{
+  --navy: #0B1220;
+  --ink: #10182B;
+  --ink-soft: #384056;
+  --muted: #5C6478;
+  --blue: #2F5FE0;
+  --blue-bright: #3D6BFF;
+  --blue-deep: #1E3FA6;
+  --bg-white: #FFFFFF;
+  --bg-blue: #F1F5FE;
+  --bg-lavender: #F4F2FC;
+  --border: #DCE3F3;
+  --border-soft: #E7ECF7;
+  --ok: #1C8A5E;
+  --warn: #C4622B;
+
+  --serif: 'Manrope', sans-serif;
+  --body: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+
+  --maxw: 1240px;
+  --section-pad: 160px;
+}
+
+@media (max-width: 720px){
+  :root{ --section-pad: 88px; }
+}
+
+*,*::before,*::after{ box-sizing: border-box; }
+html{ scroll-behavior: smooth; }
+body{
+  margin:0;
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--bg-white);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+img{ max-width:100%; display:block; }
+a{ color:inherit; }
+.container{
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 40px;
+}
+@media (max-width:720px){ .container{ padding: 0 24px; } }
+
+section{ padding: var(--section-pad) 0; position: relative; }
+
+.eyebrow{
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--blue-deep);
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.eyebrow::before{
+  content:"";
+  width: 22px;
+  height: 1px;
+  background: var(--blue);
+  display:inline-block;
+}
+
+h1,h2,h3{
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0;
+}
+h1{ font-size: clamp(38px, 5.6vw, 74px); line-height: 1.04; font-weight: 800;}
+h2{ font-size: clamp(30px, 3.6vw, 48px); line-height: 1.08; }
+h3{ font-size: 21px; line-height: 1.3; }
+
+.accent{ color: var(--blue-bright); }
+
+p{ margin:0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+p.lede{ font-size: 19px; color: var(--ink-soft); line-height: 1.6; }
+
+.btn{
+  font-family: var(--body);
+  font-weight: 600;
+  font-size: 15px;
+  padding: 15px 28px;
+  border-radius: 8px;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  text-decoration:none;
+  border: 1px solid transparent;
+  transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+  cursor:pointer;
+}
+.btn-primary{
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset;
+}
+.btn-primary:hover{ background: var(--blue-deep); transform: translateY(-1px); }
+.btn-ghost{
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--border);
+}
+.btn-ghost:hover{ border-color: var(--blue); color: var(--blue-deep); transform: translateY(-1px); }
+.btn svg{ width:14px; height:14px; }
+
+/* ============ REVEAL ============ */
+.reveal{ opacity:0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal.in{ opacity:1; transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce){
+  .reveal{ opacity:1; transform:none; transition:none; }
+  html{ scroll-behavior:auto; }
+}
+
+/* ============ NAV ============ */
+header.nav{
+  position: sticky; top:0; z-index: 50;
+  background: rgba(255,255,255,0.86);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-soft);
+}
+.nav-inner{
+  max-width: var(--maxw); margin:0 auto; padding: 0 40px;
+  height: 72px; display:flex; align-items:center; justify-content:space-between;
+}
+@media (max-width:720px){ .nav-inner{ padding:0 24px; } }
+.logo{
+  font-family: var(--mono); font-weight:500; font-size:15px; letter-spacing: 0.02em;
+  display:flex; align-items:center; gap:9px;
+}
+.logo-mark{ width:9px; height:9px; background: var(--blue); border-radius:2px; transform: rotate(45deg); }
+.nav-links{ display:flex; gap:34px; font-size:14.5px; color: var(--ink-soft); }
+.nav-links a{ text-decoration:none; }
+.nav-links a:hover{ color: var(--blue-deep); }
+.nav-cta{ display:flex; gap:12px; align-items:center; }
+@media (max-width: 880px){ .nav-links{ display:none; } }
+
+/* ============ HERO ============ */
+.hero{ padding-top: 96px; padding-bottom: 40px; overflow:hidden; }
+.hero-grid{ display:grid; grid-template-columns: 1.05fr 0.95fr; gap: 64px; align-items:center; }
+@media (max-width: 980px){ .hero-grid{ grid-template-columns: 1fr; } }
+.hero-copy p.lede{ margin: 26px 0 36px; max-width: 520px; }
+.hero-ctas{ display:flex; gap:14px; flex-wrap:wrap; }
+.hero-visual{ position:relative; }
+
+/* migration diagram */
+.diagram-frame{
+  background: linear-gradient(180deg, var(--bg-blue), var(--bg-lavender));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 30px 22px;
+}
+.diagram-caption{
+  display:flex; justify-content:space-between; font-family: var(--mono); font-size:11px; color: var(--muted); letter-spacing:.06em; margin-top:14px; padding: 0 6px;
+}
+
+/* ============ SECTION HEADERS ============ */
+.section-head{ max-width: 680px; margin-bottom: 56px; }
+.section-head.center{ margin-left:auto; margin-right:auto; text-align:center; }
+.section-head p.lede{ margin-top: 18px; }
+
+/* ============ TWO COL ============ */
+.two-col{ display:grid; grid-template-columns: 0.9fr 1.1fr; gap: 72px; align-items:start; }
+@media (max-width:980px){ .two-col{ grid-template-columns: 1fr; gap: 44px; } }
+
+.challenge-list{ display:grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--border); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+@media (max-width:720px){ .challenge-list{ grid-template-columns: 1fr; } }
+.challenge-item{ background:#fff; padding: 28px 26px; }
+.challenge-num{ font-family: var(--mono); font-size:12px; color: var(--blue); margin-bottom:10px; }
+.challenge-item h3{ font-size:17px; margin-bottom:8px; }
+.challenge-item p{ font-size:14.5px; }
+
+/* ============ CARD GRID ============ */
+.card-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+@media (max-width:980px){ .card-grid{ grid-template-columns: repeat(2,1fr); } }
+@media (max-width:640px){ .card-grid{ grid-template-columns: 1fr; } }
+.card{
+  border:1px solid var(--border); border-radius: 14px; padding: 30px 26px;
+  background: #fff; transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+.card:hover{ border-color: var(--blue); transform: translateY(-3px); box-shadow: 0 18px 40px -24px rgba(30,63,166,0.35); }
+.card-tag{ font-family:var(--mono); font-size:11.5px; color: var(--warn); letter-spacing:.04em; margin-bottom:14px; }
+.card h3{ margin-bottom:10px; font-size:18px; }
+.card p{ font-size:14.5px; }
+
+.risk-close{
+  margin-top: 52px; padding: 34px 36px; border-radius: 14px;
+  background: var(--navy); color:#fff; display:flex; align-items:center; justify-content:space-between; gap: 24px; flex-wrap:wrap;
+}
+.risk-close p{ color: #B9C3DD; font-size: 15.5px; max-width:520px; }
+.risk-close strong{ color:#fff; font-weight:600; }
+
+/* ============ FRAMEWORK STAGES ============ */
+.stages{ display:grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+@media (max-width: 980px){ .stages{ grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 560px){ .stages{ grid-template-columns: 1fr; } }
+.stage{
+  border: 1px solid var(--border); border-radius: 14px; padding: 26px 22px 24px;
+  background: linear-gradient(180deg,#fff, var(--bg-blue) 260%);
+  position:relative;
+}
+.stage-index{ font-family:var(--mono); font-size:22px; color: var(--border); font-weight:500; margin-bottom: 16px; transition: color .3s ease; }
+.stage:hover .stage-index{ color: var(--blue); }
+.stage h3{ font-size:16.5px; margin-bottom:8px; }
+.stage p{ font-size:13.8px; }
+.stage-connector{ display:none; }
+@media (min-width: 981px){
+  .stages{ position:relative; }
+  .stage:not(:last-child)::after{
+    content:""; position:absolute; top:50px; right:-16px; width:16px; height:1px;
+    background: repeating-linear-gradient(90deg, var(--border) 0 4px, transparent 4px 8px);
+  }
+}
+
+/* ============ CAPABILITY CARDS ============ */
+.cap-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:20px; }
+@media (max-width:980px){ .cap-grid{ grid-template-columns: repeat(2,1fr); } }
+@media (max-width:640px){ .cap-grid{ grid-template-columns: 1fr; } }
+.cap-card{ border:1px solid var(--border); border-radius:14px; padding:28px 24px; background:#fff; }
+.cap-card h3{ font-size:17px; margin-bottom:8px; }
+.cap-card p{ font-size:14.5px; }
+.cap-icon{ width:34px; height:34px; margin-bottom:18px; }
+
+/* ============ RECONCILIATION ============ */
+.recon-section{ background: linear-gradient(180deg,#fff 0%, var(--bg-lavender) 100%); }
+.recon-flow{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  border:1px solid var(--border); background:#fff; border-radius:16px; padding: 26px 30px; margin-bottom: 48px;
+  font-family: var(--mono); font-size: 13px; color: var(--ink-soft); flex-wrap:wrap;
+}
+.recon-flow .node{ display:flex; align-items:center; gap:8px; padding: 8px 14px; border-radius:8px; background: var(--bg-blue); }
+.recon-flow .arrow{ color: var(--border); font-size:16px; }
+.recon-grid{ display:grid; grid-template-columns: repeat(2,1fr); gap: 1px; background: var(--border); border:1px solid var(--border); border-radius:14px; overflow:hidden;}
+@media (max-width:720px){ .recon-grid{ grid-template-columns:1fr; } }
+.recon-item{ background:#fff; padding:26px 28px; display:flex; gap:16px; }
+.recon-check{ font-family: var(--mono); font-size:14px; color: var(--ok); flex-shrink:0; margin-top:2px; }
+.recon-item h3{ font-size:15.5px; margin-bottom:6px; }
+.recon-item p{ font-size:14px; }
+.recon-close{
+  text-align:center; margin-top: 56px; padding: 46px 20px; border-top:1px solid var(--border-soft);
+}
+.recon-close .line1{ font-family: var(--mono); font-size:14px; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--border); margin-bottom:14px;}
+.recon-close .line2{ font-family: var(--serif); font-weight:700; font-size: clamp(22px,3vw,32px); }
+
+/* ============ ACCELERATORS ============ */
+.accel-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:18px; }
+@media (max-width:980px){ .accel-grid{ grid-template-columns: repeat(2,1fr); } }
+@media (max-width:640px){ .accel-grid{ grid-template-columns: 1fr; } }
+.accel-card{ border:1px solid var(--border); border-radius:14px; padding:26px 24px; background:#fff; }
+.accel-card .k{ font-family:var(--mono); font-size:11px; color: var(--blue); letter-spacing:.06em; margin-bottom:12px; text-transform:uppercase; }
+.accel-card h3{ font-size:16.5px; margin-bottom:8px; }
+.accel-card p{ font-size:14px; }
+.accel-note{ margin-top:34px; font-size:14px; color: var(--muted); font-style: italic; max-width:640px; }
+
+/* ============ CONTINUITY TIMELINE ============ */
+.timeline{ display:flex; gap:2px; background: var(--border); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+@media (max-width:860px){ .timeline{ flex-direction:column; } }
+.tl-item{ background:#fff; flex:1; padding: 28px 22px; position:relative; }
+.tl-item .k{ font-family: var(--mono); font-size:11px; color: var(--blue-deep); letter-spacing:.06em; margin-bottom:10px; }
+.tl-item h3{ font-size:16px; margin-bottom:8px; }
+.tl-item p{ font-size:13.5px; }
+
+/* ============ WHY US ============ */
+.why-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:20px; }
+@media (max-width:980px){ .why-grid{ grid-template-columns: repeat(2,1fr); } }
+@media (max-width:640px){ .why-grid{ grid-template-columns: 1fr; } }
+.why-card{ padding: 30px 8px; border-top: 1px solid var(--border); }
+.why-card h3{ font-size:17px; margin-bottom:10px; }
+.why-card p{ font-size:14.5px; }
+.why-num{ font-family:var(--mono); font-size:12px; color:var(--blue); margin-bottom:16px; }
+
+/* ============ OUTCOMES ============ */
+.outcomes-section{ background: var(--navy); color:#fff; }
+.outcomes-section .eyebrow{ color: #8FB0FF; }
+.outcomes-section .eyebrow::before{ background: #8FB0FF; }
+.outcomes-section h2{ color:#fff; }
+.outcomes-section p.lede{ color: #AEB8D4; }
+.outcome-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:1px; background: rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.12); border-radius:14px; overflow:hidden; margin-top: 56px; }
+@media (max-width:860px){ .outcome-grid{ grid-template-columns: repeat(2,1fr); } }
+@media (max-width:560px){ .outcome-grid{ grid-template-columns: 1fr; } }
+.outcome-item{ background: #10182B; padding: 32px 26px; }
+.outcome-item .k{ font-family:var(--mono); font-size:12px; color: #6E8FFF; margin-bottom:14px; }
+.outcome-item h3{ color:#fff; font-size:16.5px; margin-bottom:8px; }
+.outcome-item p{ color:#9AA4C2; font-size:13.8px; }
+
+/* ============ CASE STUDIES ============ */
+.case-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:20px; }
+@media (max-width:980px){ .case-grid{ grid-template-columns: 1fr; } }
+.case-card{ border:1px solid var(--border); border-radius:14px; overflow:hidden; background:#fff; }
+.case-media{ height: 132px; background: linear-gradient(135deg, var(--bg-blue), var(--bg-lavender)); position:relative; }
+.case-media .tag{ position:absolute; bottom:12px; left:16px; font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; color: var(--blue-deep); background:rgba(255,255,255,0.85); padding:4px 9px; border-radius:5px; }
+.case-body{ padding: 22px 22px 26px; }
+.case-body h3{ font-size:16px; margin-bottom:10px; }
+.case-meta{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.case-meta span{ font-family:var(--mono); font-size:10.5px; color: var(--muted); border:1px solid var(--border); border-radius:5px; padding:3px 8px; }
+.case-body p{ font-size:13.5px; }
+.case-placeholder-note{ margin-top:20px; font-size:13px; color: var(--muted); font-style: italic; }
+
+/* ============ FINAL CTA ============ */
+.final-cta{
+  background: radial-gradient(120% 140% at 20% 0%, #16224A 0%, var(--navy) 55%, #070B14 100%);
+  color:#fff; border-radius: 22px; padding: 84px 60px; text-align:center; position:relative; overflow:hidden;
+}
+@media (max-width:720px){ .final-cta{ padding: 60px 26px; } }
+.final-cta .eyebrow{ justify-content:center; color:#8FB0FF; }
+.final-cta .eyebrow::before{ background:#8FB0FF; }
+.final-cta h2{ color:#fff; max-width: 720px; margin: 0 auto; }
+.final-cta p.lede{ color:#AEB8D4; max-width: 560px; margin: 24px auto 40px; }
+.final-cta .hero-ctas{ justify-content:center; }
+.final-cta .btn-ghost{ border-color: rgba(255,255,255,0.24); color:#fff; }
+.final-cta .btn-ghost:hover{ border-color:#8FB0FF; color:#8FB0FF; }
+.final-cta .btn-primary{ background:#fff; color: var(--navy); }
+.final-cta .btn-primary:hover{ background:#8FB0FF; color:#fff; }
+.final-note{ margin-top: 34px; font-family: var(--mono); font-size: 12.5px; color:#7482A8; }
+
+footer{ padding: 56px 0 44px; border-top:1px solid var(--border-soft); }
+.footer-inner{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+.footer-inner p{ font-size:13px; }
+
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="logo"><span class="logo-mark"></span>MAKO&nbsp;/&nbsp;DATA MIGRATION</div>
+    <nav class="nav-links">
+      <a href="#challenge">Challenge</a>
+      <a href="#approach">Approach</a>
+      <a href="#validation">Validation</a>
+      <a href="#continuity">Continuity</a>
+      <a href="#why">Why Us</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#cta" class="btn btn-primary" style="padding:10px 20px; font-size:14px;">Plan Your Migration</a>
+    </div>
+  </div>
+</header>
+
+<!-- ========================= HERO ========================= -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-copy reveal">
+        <div class="eyebrow">DATA MIGRATION</div>
+        <h1>Move critical data.<br>Keep the business <span class="accent">intact.</span></h1>
+        <p class="lede">Enterprise data migration is more than moving records between systems. We plan, transform, reconcile, and validate complex data environments &mdash; protecting the relationships, history, and integrity the business depends on.</p>
+        <div class="hero-ctas">
+          <a href="#cta" class="btn btn-primary">Plan Your Migration
+            <svg viewBox="0 0 14 14" fill="none"><path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.6"/></svg>
+          </a>
+          <a href="#why" class="btn btn-ghost">Talk to Our Experts</a>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 520 400" width="100%" xmlns="http://www.w3.org/2000/svg" id="hero-svg">
+            <!-- source systems -->
+            <g font-family="IBM Plex Mono" font-size="10.5" fill="#5C6478">
+              <rect x="14" y="30" width="120" height="34" rx="6" fill="#fff" stroke="#DCE3F3"/>
+              <text x="26" y="51">CRM SYSTEM</text>
+              <rect x="14" y="76" width="120" height="34" rx="6" fill="#fff" stroke="#DCE3F3"/>
+              <text x="26" y="97">ERP PLATFORM</text>
+              <rect x="14" y="122" width="120" height="34" rx="6" fill="#fff" stroke="#DCE3F3"/>
+              <text x="26" y="143">LEGACY DB</text>
+              <rect x="14" y="168" width="120" height="34" rx="6" fill="#fff" stroke="#DCE3F3"/>
+              <text x="26" y="189">DOCUMENT STORE</text>
+            </g>
+
+            <!-- flow lines into control band -->
+            <g stroke="#B9C7EE" stroke-width="1.3" fill="none">
+              <path d="M134 47 C 180 47, 180 100, 220 100" />
+              <path d="M134 93 C 180 93, 180 100, 220 100" />
+              <path d="M134 139 C 180 139, 180 130, 220 130" />
+              <path d="M134 185 C 180 185, 180 160, 220 160" />
+            </g>
+
+            <!-- control / migration engineering band -->
+            <rect x="220" y="18" width="150" height="220" rx="14" fill="url(#band)" stroke="#C7D6FB"/>
+            <defs>
+              <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#F1F5FE"/>
+                <stop offset="1" stop-color="#E7EEFD"/>
+              </linearGradient>
+            </defs>
+            <g font-family="IBM Plex Mono" font-size="9.5" fill="#1E3FA6" letter-spacing="0.06em">
+              <text x="238" y="42">DISCOVERY</text>
+              <line x1="238" y1="50" x2="352" y2="50" stroke="#C7D6FB"/>
+              <text x="238" y="78">TRANSFORMATION</text>
+              <line x1="238" y1="86" x2="352" y2="86" stroke="#C7D6FB"/>
+              <text x="238" y="114">VALIDATION</text>
+              <circle cx="345" cy="110" r="4" fill="#1C8A5E"/>
+              <line x1="238" y1="122" x2="352" y2="122" stroke="#C7D6FB"/>
+              <text x="238" y="150">RECONCILIATION</text>
+              <circle cx="345" cy="146" r="4" fill="#1C8A5E"/>
+              <line x1="238" y1="158" x2="352" y2="158" stroke="#C7D6FB"/>
+              <text x="238" y="186">CUTOVER CONTROL</text>
+            </g>
+
+            <!-- flow lines to target -->
+            <g stroke="#B9C7EE" stroke-width="1.3" fill="none">
+              <path d="M370 90 C 400 90, 400 120, 430 120" />
+              <path d="M370 130 C 400 130, 400 120, 430 120" />
+              <path d="M370 170 C 400 170, 400 120, 430 120" />
+            </g>
+
+            <!-- target -->
+            <rect x="430" y="90" width="80" height="60" rx="8" fill="#10182B"/>
+            <text x="446" y="115" font-family="IBM Plex Mono" font-size="9.5" fill="#8FB0FF">TARGET</text>
+            <text x="446" y="130" font-family="IBM Plex Mono" font-size="9.5" fill="#8FB0FF">PLATFORM</text>
+
+            <!-- moving pulse dots -->
+            <circle r="3" fill="#3D6BFF">
+              <animateMotion dur="3.4s" repeatCount="indefinite" path="M134 93 C 180 93, 180 100, 220 100"/>
+            </circle>
+            <circle r="3" fill="#3D6BFF">
+              <animateMotion dur="3.8s" begin="0.6s" repeatCount="indefinite" path="M370 130 C 400 130, 400 120, 430 120"/>
+            </circle>
+          </svg>
+          <div class="diagram-caption">
+            <span>SOURCE SYSTEMS</span><span>MIGRATION CONTROL LAYER</span><span>TARGET</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= CHALLENGE ========================= -->
+<section id="challenge">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">THE MIGRATION CHALLENGE</div>
+      <h2>Moving data is easy.<br>Moving it <span class="accent">correctly</span> is not.</h2>
+      <p class="lede">Enterprise data rarely exists as isolated records. Customer information connects to transactions. Products connect to pricing. Employees connect to payroll and history. Applications depend on references that may not be visible at first glance. When these relationships are missed, problems appear long after the data has already moved.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="reveal">
+        <svg viewBox="0 0 380 380" width="100%">
+          <rect x="0" y="0" width="380" height="380" rx="16" fill="#F1F5FE"/>
+          <g stroke="#C7D6FB" stroke-width="1">
+            <line x1="80" y1="70" x2="200" y2="150"/>
+            <line x1="300" y1="60" x2="200" y2="150"/>
+            <line x1="60" y1="220" x2="200" y2="150"/>
+            <line x1="200" y1="150" x2="320" y2="230"/>
+            <line x1="200" y1="150" x2="150" y2="300"/>
+            <line x1="320" y1="230" x2="150" y2="300"/>
+            <line x1="60" y1="220" x2="150" y2="300"/>
+          </g>
+          <g>
+            <circle cx="200" cy="150" r="9" fill="#3D6BFF"/>
+            <circle cx="80" cy="70" r="6" fill="#fff" stroke="#3D6BFF" stroke-width="1.6"/>
+            <circle cx="300" cy="60" r="6" fill="#fff" stroke="#3D6BFF" stroke-width="1.6"/>
+            <circle cx="60" cy="220" r="6" fill="#fff" stroke="#3D6BFF" stroke-width="1.6"/>
+            <circle cx="320" cy="230" r="6" fill="#fff" stroke="#3D6BFF" stroke-width="1.6"/>
+            <circle cx="150" cy="300" r="6" fill="#fff" stroke="#3D6BFF" stroke-width="1.6"/>
+          </g>
+          <g font-family="IBM Plex Mono" font-size="9.5" fill="#5C6478">
+            <text x="88" y="66">customer</text>
+            <text x="216" y="146">record</text>
+            <text x="245" y="56">pricing</text>
+            <text x="20" y="216">history</text>
+            <text x="328" y="226">document</text>
+            <text x="118" y="318">dependency</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="challenge-list reveal">
+        <div class="challenge-item"><div class="challenge-num">01</div><h3>Relationships</h3><p>Preserve the connections between records, systems, and business entities so nothing arrives orphaned.</p></div>
+        <div class="challenge-item"><div class="challenge-num">02</div><h3>Transformations</h3><p>Map and transform data between different structures, formats, and business rules.</p></div>
+        <div class="challenge-item"><div class="challenge-num">03</div><h3>Historical data</h3><p>Carry forward the history the business still needs for reporting, compliance, and decisions.</p></div>
+        <div class="challenge-item"><div class="challenge-num">04</div><h3>References &amp; dependencies</h3><p>Identify the dependencies that connect applications, workflows, documents, and data.</p></div>
+        <div class="challenge-item"><div class="challenge-num">05</div><h3>Attachments</h3><p>Migrate supporting files and linked assets without losing their associations.</p></div>
+        <div class="challenge-item"><div class="challenge-num">06</div><h3>Data quality</h3><p>Identify duplicates, missing values, and invalid records before they become migration problems.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= RISK ========================= -->
+<section style="background: var(--bg-lavender);">
+  <div class="container">
+    <div class="section-head center reveal" style="margin-left:auto;margin-right:auto;">
+      <div class="eyebrow" style="justify-content:center;">THE BUSINESS RISK</div>
+      <h2>A migration can fail<br>long <span class="accent">after</span> the data moves.</h2>
+      <p class="lede">A successful migration isn&rsquo;t measured by how many records reached the target system. It&rsquo;s measured by whether the business can keep operating with confidence after cutover.</p>
+    </div>
+
+    <div class="card-grid reveal">
+      <div class="card"><div class="card-tag">RISK 01</div><h3>Broken relationships</h3><p>Records arrive, but the connections between customers, transactions, products, or processes are no longer reliable.</p></div>
+      <div class="card"><div class="card-tag">RISK 02</div><h3>Lost history</h3><p>Historical information is incomplete, inaccessible, or disconnected from current records.</p></div>
+      <div class="card"><div class="card-tag">RISK 03</div><h3>Unreconciled data</h3><p>Source and target systems contain different totals, records, or values &mdash; with no clear explanation.</p></div>
+      <div class="card"><div class="card-tag">RISK 04</div><h3>Business disruption</h3><p>Migration issues affect users, applications, reporting, or critical operations.</p></div>
+      <div class="card"><div class="card-tag">RISK 05</div><h3>Untrusted data</h3><p>The system is technically live, but teams can&rsquo;t confidently trust the information inside it.</p></div>
+      <div class="card" style="background:transparent;border-style:dashed;display:flex;align-items:center;"><p style="font-size:14.5px;">Each of these risks is invisible on go-live day &mdash; and expensive the day someone finally notices.</p></div>
+    </div>
+
+    <div class="risk-close reveal">
+      <p><strong>The goal isn&rsquo;t simply to complete the migration.</strong><br>It&rsquo;s to make the new environment trustworthy from day one.</p>
+      <a href="#validation" class="btn btn-ghost" style="border-color:rgba(255,255,255,0.24); color:#fff;">See how we validate →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= APPROACH ========================= -->
+<section id="approach">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">OUR MIGRATION APPROACH</div>
+      <h2>From discovery to<br><span class="accent">validated</span> data.</h2>
+      <p class="lede">We treat migration as an engineering discipline, not a one-time data transfer. Every migration is planned around the structure of the data, the dependencies around it, and the continuity the business expects at cutover.</p>
+    </div>
+
+    <div class="stages reveal">
+      <div class="stage"><div class="stage-index">01</div><h3>Discover</h3><p>Map source systems, structures, relationships, dependencies, volumes, and quality issues before anything moves.</p></div>
+      <div class="stage"><div class="stage-index">02</div><h3>Map</h3><p>Build source-to-target mappings, identify transformation rules, and define the target-state structure.</p></div>
+      <div class="stage"><div class="stage-index">03</div><h3>Transform</h3><p>Clean, normalize, deduplicate, and restructure data to meet target-system and business rules.</p></div>
+      <div class="stage"><div class="stage-index">04</div><h3>Validate</h3><p>Check records, relationships, references, attachments, and rules against agreed acceptance criteria.</p></div>
+      <div class="stage"><div class="stage-index">05</div><h3>Reconcile &amp; cut over</h3><p>Reconcile source and target, resolve exceptions, and execute a controlled cutover.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= CAPABILITIES ========================= -->
+<section style="background: var(--bg-blue);">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">ENGINEERED FOR COMPLEXITY</div>
+      <h2>Every migration has a <span class="accent">different shape.</span></h2>
+      <p class="lede">There&rsquo;s no universal template for enterprise data. Legacy platforms, SaaS applications, ERP systems, CRM environments, and cloud platforms each introduce different structures, dependencies, and constraints.</p>
+    </div>
+
+    <div class="cap-grid reveal">
+      <div class="cap-card"><h3>Legacy modernization</h3><p>Move data from aging platforms into modern applications while preserving business-critical history.</p></div>
+      <div class="cap-card"><h3>ERP &amp; CRM migration</h3><p>Migrate complex operational data while maintaining relationships, references, and business processes.</p></div>
+      <div class="cap-card"><h3>Cloud migration</h3><p>Move enterprise data into cloud environments with controlled transformation, validation, and cutover.</p></div>
+      <div class="cap-card"><h3>Application modernization</h3><p>Prepare data for modernized applications without breaking dependencies on existing systems.</p></div>
+      <div class="cap-card"><h3>Data consolidation</h3><p>Bring data from multiple systems together into one controlled, consistent target environment.</p></div>
+      <div class="cap-card"><h3>Platform-to-platform migration</h3><p>Move data between enterprise platforms while adapting structures, mappings, and rules.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= RECONCILIATION ========================= -->
+<section id="validation" class="recon-section">
+  <div class="container">
+    <div class="section-head center reveal" style="margin-left:auto;margin-right:auto;">
+      <div class="eyebrow" style="justify-content:center;">PROVE THE DATA</div>
+      <h2>Don&rsquo;t assume the migration worked.<br><span class="accent">Prove it.</span></h2>
+      <p class="lede">Migration completion is not validation. We compare what left the source environment with what arrived in the target &mdash; then investigate the differences.</p>
+    </div>
+
+    <div class="recon-flow reveal">
+      <div class="node">SOURCE</div><div class="arrow">→</div>
+      <div class="node">TRANSFORMATION</div><div class="arrow">→</div>
+      <div class="node">TARGET</div><div class="arrow">→</div>
+      <div class="node" style="background:#E4F3EC; color:#1C8A5E;">RECONCILIATION ✓</div>
+    </div>
+
+    <div class="recon-grid reveal">
+      <div class="recon-item"><div class="recon-check">✓</div><div><h3>Record reconciliation</h3><p>Compare source and target record counts and identify unexpected differences.</p></div></div>
+      <div class="recon-item"><div class="recon-check">✓</div><div><h3>Field-level validation</h3><p>Verify critical values after transformation.</p></div></div>
+      <div class="recon-item"><div class="recon-check">✓</div><div><h3>Relationship validation</h3><p>Confirm connected records still point to the correct entities.</p></div></div>
+      <div class="recon-item"><div class="recon-check">✓</div><div><h3>Reference validation</h3><p>Check identifiers, keys, dependencies, and references.</p></div></div>
+      <div class="recon-item"><div class="recon-check">✓</div><div><h3>Attachment validation</h3><p>Confirm documents and supporting files remain correctly associated.</p></div></div>
+      <div class="recon-item"><div class="recon-check">✓</div><div><h3>Business-rule validation</h3><p>Verify transformed data behaves according to target business rules.</p></div></div>
+    </div>
+
+    <div class="recon-close reveal">
+      <div class="line1">"the data is there."</div>
+      <div class="line2">We know the data is <span class="accent">correct.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= ACCELERATORS ========================= -->
+<section>
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">MIGRATION ACCELERATORS</div>
+      <h2>Repeatable engineering.<br>Not <span class="accent">reinvented</span> migration.</h2>
+      <p class="lede">We combine migration engineering with reusable accelerators to reduce repetitive effort, improve consistency, and make complex migrations easier to execute and validate.</p>
+    </div>
+
+    <div class="accel-grid reveal">
+      <div class="accel-card"><div class="k">01 — Assessment</div><h3>Migration Assessment</h3><p>Accelerated discovery of source systems, structures, dependencies, and data-quality risks.</p></div>
+      <div class="accel-card"><div class="k">02 — Mapping</div><h3>Schema &amp; Mapping Accelerator</h3><p>Reusable tooling for source-to-target mapping and transformation design.</p></div>
+      <div class="accel-card"><div class="k">03 — Quality</div><h3>Data Quality Accelerator</h3><p>Automated profiling and identification of duplicates, missing values, and anomalies.</p></div>
+      <div class="accel-card"><div class="k">04 — Reconciliation</div><h3>Reconciliation Engine</h3><p>Repeatable comparison of source and target data across records, fields, and key metrics.</p></div>
+      <div class="accel-card"><div class="k">05 — Validation</div><h3>Validation Framework</h3><p>Structured checks for data integrity, relationships, references, attachments, and rules.</p></div>
+      <div class="accel-card"><div class="k">06 — Monitoring</div><h3>Migration Monitoring</h3><p>Visibility into progress, exceptions, validation results, and cutover readiness.</p></div>
+    </div>
+    <p class="accel-note">These accelerators are reusable engineering assets that improve delivery speed and control &mdash; not a substitute for the judgment a complex migration still requires.</p>
+  </div>
+</section>
+
+<!-- ========================= CONTINUITY ========================= -->
+<section id="continuity" style="background: var(--bg-lavender);">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">BUILT AROUND THE BUSINESS</div>
+      <h2>The business doesn&rsquo;t stop<br>because the data is <span class="accent">moving.</span></h2>
+      <p class="lede">Migration has to work around the business, not the other way around. We design plans around operational dependencies, cutover windows, and validation checkpoints.</p>
+    </div>
+
+    <div class="timeline reveal">
+      <div class="tl-item"><div class="k">ASSESS</div><h3>Assess</h3><p>Understand operational dependencies and migration risks.</p></div>
+      <div class="tl-item"><div class="k">PREPARE</div><h3>Prepare</h3><p>Prepare data, mappings, transformations, and environments.</p></div>
+      <div class="tl-item"><div class="k">TEST</div><h3>Test</h3><p>Run controlled migration cycles and identify issues early.</p></div>
+      <div class="tl-item"><div class="k">VALIDATE</div><h3>Validate</h3><p>Confirm data integrity and business readiness.</p></div>
+      <div class="tl-item"><div class="k">CUTOVER</div><h3>Cutover</h3><p>Execute the production migration within an agreed window.</p></div>
+      <div class="tl-item"><div class="k">STABILIZE</div><h3>Stabilize</h3><p>Monitor the new environment and resolve post-migration exceptions.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= WHY US ========================= -->
+<section id="why">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">WHY PARTNER WITH US</div>
+      <h2>Migration expertise beyond<br><span class="accent">data transfer.</span></h2>
+      <p class="lede">Complex migration requires more than extraction and loading &mdash; it requires understanding applications, integrations, data architecture, and the operational reality around the data.</p>
+    </div>
+
+    <div class="why-grid reveal">
+      <div class="why-card"><div class="why-num">01</div><h3>Engineering-led migration</h3><p>Migration designed and executed as an engineering program, not a simple transfer exercise.</p></div>
+      <div class="why-card"><div class="why-num">02</div><h3>Reconciliation at the core</h3><p>Source and target environments are compared systematically rather than accepted at face value.</p></div>
+      <div class="why-card"><div class="why-num">03</div><h3>Business-aware validation</h3><p>Validation goes beyond technical checks to confirm migrated data supports real business processes.</p></div>
+      <div class="why-card"><div class="why-num">04</div><h3>Reusable accelerators</h3><p>Migration assets and frameworks reduce repetitive work and improve consistency across projects.</p></div>
+      <div class="why-card"><div class="why-num">05</div><h3>Controlled cutover</h3><p>Planning accounts for dependencies, operational windows, validation, and continuity.</p></div>
+      <div class="why-card"><div class="why-num">06</div><h3>Complexity-ready</h3><p>Built for environments involving multiple systems, historical data, and dependencies.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= OUTCOMES ========================= -->
+<section class="outcomes-section">
+  <div class="container">
+    <div class="section-head center reveal" style="margin-left:auto;margin-right:auto;">
+      <div class="eyebrow" style="justify-content:center;">WHAT SUCCESS LOOKS LIKE</div>
+      <h2>A new system.<br>Trusted data. No <span style="color:#8FB0FF;">guesswork.</span></h2>
+    </div>
+    <div class="outcome-grid reveal">
+      <div class="outcome-item"><div class="k">01</div><h3>Trusted data</h3><p>Teams can rely on the information in the new environment.</p></div>
+      <div class="outcome-item"><div class="k">02</div><h3>Preserved relationships</h3><p>Critical connections between records and entities remain intact.</p></div>
+      <div class="outcome-item"><div class="k">03</div><h3>Validated migration</h3><p>Data is tested against defined validation and acceptance criteria.</p></div>
+      <div class="outcome-item"><div class="k">04</div><h3>Traceable transformation</h3><p>Teams can understand how source data was transformed into the target structure.</p></div>
+      <div class="outcome-item"><div class="k">05</div><h3>Controlled cutover</h3><p>Production transition is planned around business operations and dependencies.</p></div>
+      <div class="outcome-item"><div class="k">06</div><h3>Repeatable delivery</h3><p>Reusable migration assets improve consistency across future programs.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= CASE STUDIES ========================= -->
+<section>
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow">FROM COMPLEXITY TO CONTROL</div>
+      <h2>See migration engineering<br>in <span class="accent">practice.</span></h2>
+    </div>
+
+    <div class="case-grid reveal">
+      <div class="case-card">
+        <div class="case-media"><span class="tag">PLACEHOLDER</span></div>
+        <div class="case-body">
+          <div class="case-meta"><span>Legacy → Cloud</span><span>Multi-year history</span></div>
+          <h3>Legacy platform modernization</h3>
+          <p>Context, complexity, and outcome details to be added once client approval is confirmed.</p>
+        </div>
+      </div>
+      <div class="case-card">
+        <div class="case-media"><span class="tag">PLACEHOLDER</span></div>
+        <div class="case-body">
+          <div class="case-meta"><span>3+ source systems</span><span>Consolidation</span></div>
+          <h3>Multi-system data consolidation</h3>
+          <p>Context, complexity, and outcome details to be added once client approval is confirmed.</p>
+        </div>
+      </div>
+      <div class="case-card">
+        <div class="case-media"><span class="tag">PLACEHOLDER</span></div>
+        <div class="case-body">
+          <div class="case-meta"><span>ERP transition</span><span>Business continuity</span></div>
+          <h3>Enterprise application migration</h3>
+          <p>Context, complexity, and outcome details to be added once client approval is confirmed.</p>
+        </div>
+      </div>
+    </div>
+    <p class="case-placeholder-note">Placeholders shown above — replace with real engagement details, with client approval, before publishing.</p>
+  </div>
+</section>
+
+<!-- ========================= FINAL CTA ========================= -->
+<section id="cta">
+  <div class="container">
+    <div class="final-cta reveal">
+      <div class="eyebrow">READY TO MOVE FORWARD?</div>
+      <h2>Move your data<br>without moving the <span style="color:#8FB0FF;">risk.</span></h2>
+      <p class="lede">Whether you&rsquo;re modernizing a legacy platform, consolidating systems, moving to the cloud, or replacing an enterprise application, we can help you understand the migration complexity before it becomes a business problem.</p>
+      <div class="hero-ctas">
+        <a href="#" class="btn btn-primary">Plan Your Migration</a>
+        <a href="#" class="btn btn-ghost">Consult Our Experts</a>
+      </div>
+      <div class="final-note">START WITH THE DATA, THE DEPENDENCIES, AND THE RISKS. LEAVE WITH A CLEARER PATH FORWARD.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container footer-inner">
+    <div class="logo"><span class="logo-mark"></span>MAKO&nbsp;/&nbsp;DATA MIGRATION</div>
+    <p>&copy; 2026 Mako IT Lab. Migration engineering for complex enterprise environments.</p>
+  </div>
+</footer>
+
+<script>
+  const els = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+    els.forEach(el=>io.observe(el));
+  } else {
+    els.forEach(el=>el.classList.add('in'));
+  }
+</script>
+
+</body>
+</html>
